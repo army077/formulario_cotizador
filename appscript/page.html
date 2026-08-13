@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<style type="text/css">
+  button {
+    padding: 0.8em 3em;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 200;
+    color: #000;
+    background-color: rgba(87, 81, 81, 0.123);
+    border: none;
+    border-radius: 45px;
+    box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease 0s;
+    cursor: pointer;
+    outline: none;
+  }
+  button:hover {
+    background-color: #c43323;
+    box-shadow: 0px 15px 20px rgba(229, 77, 46, 0.4);
+    color: #fff;
+    transform: translateY(-7px);
+  }
+
+  button:active {
+    transform: translateY(-1px);
+  }
+</style>
+<html>
+
+<head>
+  <base target="_top">
+</head>
+
+<body>
+  <br>
+  <button value="activarPermisos" onclick="google.script.run.activarPermisos()"> activarPermisos  </button><br><br>
+  <button value="resetPrecios" onclick="google.script.run.resetPrecios()"> resetPrecios  </button><br><br>
+  <button value="QuotePDF2drive" onclick="google.script.run.QuotePDF2drive()"> QuotePDF2drive  </button><br><br>
+  <button value="QuotePDF2email" onclick="google.script.run.QuotePDF2email()"> QuotePDF2email  </button><br><br>
+  <button value="BatchQuote" onclick="google.script.run.BatchQuote()"> BatchQuote  </button><br><br>
+  <button value="SavePDFbatch" onclick="google.script.run.SavePDFbatch()"> SavePDFbatch  </button><br><br>
+  <button value="SendPDFbatch" onclick="google.script.run.SendPDFbatch()"> SendPDFbatch  </button><br><br>
+  <button value="CongelaTC" onclick="google.script.run.CongelaTC()"> CongelaTC  </button><br><br>
+  <button value="ModificaTC" onclick="google.script.run.ModificaTC()"> ModificaTC  </button><br><br>
+  <button value="ModificaND" onclick="google.script.run.ModificaND()"> ModificaND  </button><br><br>
+  <button value="Comichas" onclick="google.script.run.Comichas()"> Comichas  </button><br><br>
+  <button value="flightAPI" onclick="google.script.run.flightAPI()"> flightAPI  </button><br><br>
+  <button value="showPedido" onclick="google.script.run.showPedido()"> showPedido  </button><br><br>
+  <button value="publishPedido" onclick="google.script.run.publishPedido()"> publishPedido  </button><br><br>
+  <button value="showCompartido" onclick="google.script.run.showCompartido()"> showCompartido  </button><br><br>
+  <button value="QuotePDF2email" onclick="google.script.run.QuotePDF2email()"> QuotePDF2email  </button><br><br>
+  <button value="openPagos" onclick="google.script.run.openPagos()"> openPagos  </button><br><br>
+  <button value="solicitarPedidoOC" onclick="google.script.run.solicitarPedidoOC()"> solicitarPedidoOC  </button><br><br>
+  <button value="liberarPedidoOC" onclick="google.script.run.liberarPedidoOC()"> liberarPedidoOC  </button><br><br>
+  <button value="liberarPedidoAM" onclick="google.script.run.liberarPedidoAM()"> liberarPedidoAM  </button><br><br>
+  <button value="liberarPedidoAM" onclick="google.script.run.liberarPedidoAM()"> reEnviarBoletin  </button><br><br>
+</body>
+</html>
+
+
+<!--
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+  </head>
+  <body>
+    Hello, world! <br>
+    <input type="button" value="activarPermisos" onclick="google.script.run.activarPermisos()" /> <br><br>
+    <input type="button" value="resetPrecios" onclick="google.script.run.resetPrecios()" /><br><br>
+    <input type="button" value="QuotePDF2drive" onclick="google.script.run.QuotePDF2drive()" /><br><br>
+    <input type="button" value="QuotePDF2email" onclick="google.script.run.QuotePDF2email()" /><br><br>
+    <input type="button" value="BatchQuote" onclick="google.script.run.BatchQuote()" /><br><br>
+    <input type="button" value="SavePDFbatch" onclick="google.script.run.SavePDFbatch()" /><br><br>
+    <input type="button" value="SendPDFbatch" onclick="google.script.run.SendPDFbatch()" /><br><br>
+    <input type="button" value="CongelaTC" onclick="google.script.run.CongelaTC()" /><br><br>
+    <input type="button" value="ModificaTC" onclick="google.script.run.ModificaTC()" /><br><br>
+    <input type="button" value="ModificaND" onclick="google.script.run.ModificaND()" /><br><br>
+    <input type="button" value="Comichas" onclick="google.script.run.Comichas()" /><br><br>
+    <input type="button" value="flightAPI" onclick="google.script.run.flightAPI()" /><br><br>
+    <input type="button" value="showPedido" onclick="google.script.run.showPedido()" /><br><br>
+    <input type="button" value="publishPedido" onclick="google.script.run.publishPedido()" /><br><br>
+    <input type="button" value="showCompartido" onclick="google.script.run.showCompartido()" /><br><br>
+    <input type="button" value="QuotePDF2email" onclick="google.script.run.QuotePDF2email()" /><br><br>
+    <input type="button" value="openPagos" onclick="google.script.run.openPagos()" /><br><br>
+    <input type="button" value="solicitarPedidoOC" onclick="google.script.run.solicitarPedidoOC()" /><br><br>
+    <input type="button" value="liberarPedidoOC" onclick="google.script.run.liberarPedidoOC()" /><br><br>
+    <input type="button" value="liberarPedidoAM" onclick="google.script.run.liberarPedidoAM()" /><br><br>
+    <input type="button" value="liberarPedidoAM" onclick="google.script.run.reEnviarBoletin()" /><br>
+  </body>
+</html>
+-->
+

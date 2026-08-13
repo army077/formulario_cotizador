@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+        .btn {
+          padding: 0.8em 3em;
+          font-size: 12px;
+          text-transform: uppercase;
+          letter-spacing: 2px;
+          font-weight: 200;
+          color: #000;
+          background-color: rgba(87, 81, 81, 0.123);
+          border: none;
+          border-radius: 45px;
+          box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.1);
+          transition: all 0.3s ease 0s;
+          cursor: pointer;
+          outline: none;
+        }
+
+        .btn:hover {
+          background-color: #514f4e62;
+          box-shadow: 0px 15px 20px rgba(67, 66, 66, 0.221);
+          color: #fff;
+          transform: translateY(-7px);
+        }
+
+        .btn:active {
+          transform: translateY(-1px);
+        }
+
+        select, .anticipo {
+          height: 30px;
+          width: 120px;
+          border-radius: 10px;
+          font-family: 'Courier New', Courier, monospace;
+          font-size: 16px;
+          text-align: center;
+          background-color: #fff;
+          font-weight: bold;
+        }
+
+        p {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 15px;
+            font-weight: bold;
+            padding: 6px;
+        }
+    </style>
+  </head>
+  <body>
+
+    <center>
+      <form class="wrapper" onsubmit="guardarValor()">
+        <p>Esquema de pagos</p>
+        <select id="select_pagos" name="select_pagos">
+          <option value=""></option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+        </select>
+        <p>Esquema de enganche $</p>
+        <input type="number" id="anticipo" name="anticipo" step=".01">
+        <br><br>
+        <div class="monto-min">
+          <span></span>
+        </div>
+        <br>
+        <input class="btn" type="submit" value="Modificar">
+      </form>
+    </center>
+
+    <script>
+      let minAnticipo = 0;
+      
+      const wrapper = document.querySelector(".wrapper");
+      const montoMin = wrapper.querySelector(".monto-min");
+
+      function ponerMin(minimo){
+        minAnticipo = minimo;
+        montoMin.firstElementChild.innerText = "Enganche Min: $ " + minimo;
+        document.getElementById("anticipo").value = minimo;
+      }
+
+      google.script.run.withSuccessHandler(ponerMin).getMinEnganche();
+
+      function guardarValor(){
+        var montoAnticipo = document.getElementById("anticipo").value;
+        var numeroPagos = document.getElementById("select_pagos").value;
+
+        var datos = [numeroPagos, montoAnticipo];
+        if(numeroPagos == 1)  montoAnticipo = 0;
+        if(montoAnticipo<minAnticipo && numeroPagos != 1){
+          alert("Favor de poner un anticipo mayor a: " + minAnticipo);
+        }else{
+          google.script.run.cambioEsquemas(datos);
+        }
+        
+      }
+
+      document.getElementById("select_pagos").addEventListener("change", function () {
+        if (document.getElementById("select_pagos").value === "1") {
+          document.getElementById("anticipo").value = '';
+          document.getElementById("anticipo").disabled = true;
+        }else {
+          document.getElementById("anticipo").disabled = false;
+        }
+      });
+      
+    </script>
+  </body>
+</html>
