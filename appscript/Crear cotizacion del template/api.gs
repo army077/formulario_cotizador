@@ -27,10 +27,37 @@ function doGet(e) {
       },
       crm: {
         url: p.crmUrl,
-        tkSesion: p.tkSesion,
-        tkUsuario: p.tkUsuario,
+        dataCrmId: p.dataCrmId,
+        dataCrmUsername: p.dataCrmUsername,
       },
     });
+
+    // Notificar a Florencia si el prospecto pertenece a otro vendedor
+    if (p.notificarFlorencia === 'true') {
+      try {
+        var fecha = Utilities.formatDate(new Date(), 'GMT-6', 'dd/MM/yyyy HH:mm');
+        var cuerpo =
+          'Se generó una cotización para un prospecto asignado a otro vendedor.\n\n' +
+          '── PROSPECTO ──────────────────────────────\n' +
+          'Nombre:    ' + p.nombre + '\n' +
+          'Correo:    ' + (p.correo || '(sin correo)') + '\n' +
+          'Teléfono:  ' + (p.telefono || '(sin teléfono)') + '\n' +
+          'Propietario en DataCRM: ' + (p.propietarioId || '(desconocido)') + '\n' +
+          'Link en DataCRM: ' + (p.crmUrl || '(sin link)') + '\n\n' +
+          '── COTIZACIÓN ─────────────────────────────\n' +
+          'Folio:     ' + p.folio + '\n' +
+          'Fecha:     ' + fecha + '\n' +
+          'Vendedor:  ' + p.nombreVendedor + ' (' + p.correoVendedorAsia + ')\n' +
+          'Link hoja: ' + result.url;
+        GmailApp.sendEmail(
+          'florencia.machado@asiarobotica.com',
+          'Cotización generada a un lead de otro vendedor – Folio ' + p.folio,
+          cuerpo
+        );
+      } catch (emailErr) {
+        console.error('Error enviando correo a Florencia:', emailErr);
+      }
+    }
 
     return ContentService
       .createTextOutput(JSON.stringify({ ok: true, result }))
@@ -111,11 +138,11 @@ function generarCotizacion(payload) {
   // ===== CRM =====
   if (payload.crm.url) {
     hojaCot.getRange('Q3')
-      .setFormula(`=HYPERLINK("${payload.crm.url}", "SalesUp")`);
+      .setFormula(`=HYPERLINK("${payload.crm.url}", "DataCRM")`);
   }
 
-  banderas.getRange('Y2').setValue(payload.crm.tkSesion || "");
-  banderas.getRange('Y3').setValue(payload.crm.tkUsuario || "");
+  banderas.getRange('Y2').setValue(payload.crm.dataCrmId || "");
+  banderas.getRange('Y3').setValue(payload.crm.dataCrmUsername || "");
 
   // ===== VALIDACIONES =====
   const validaEquipo = SpreadsheetApp
@@ -203,9 +230,9 @@ function testGenerarCotizacion() {
       nombre: "Armando de la Rosa Garcia",
     },
     crm: {
-      url: "https://upnify/prospecto/2341234820349802",
-      tkSesion: "iusodaiwejmkjdsf",
-      tkUsuario: "trdfzgfsdggf",
+      url: "https://datacrm.com/prospecto/2341234820349802",
+      dataCrmId: "19x28",
+      dataCrmUsername: "Armando",
     },
   };
 

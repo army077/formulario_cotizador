@@ -24,23 +24,54 @@ function enviarWhatsAppPdfVendedor(correoVendedor, nombreVendedor, driveFile, fo
     return;
   }
 
-  Logger.log(correoVendedor);
-
-  var vendedorInfo = getVendedorInfoAPI(correoVendedor);
-  Logger.log(vendedorInfo);
-  var telefonoVendedor = vendedorInfo ? vendedorInfo.telefono : null;
-  if (!telefonoVendedor) {
-    Logger.log('enviarWhatsAppPdfVendedor: no se encontró teléfono para ' + correoVendedor);
+  var destinatario = ui.alert(
+    '¿A quién enviar el PDF?',
+    'SÍ = Vendedor (mi teléfono)  |  NO = Cliente (ingresar teléfono)',
+    ui.ButtonSet.YES_NO_CANCEL  // YES = Vendedor, NO = Cliente, CANCEL = cancelar
+  );
+  // YES_NO_CANCEL: YES → vendedor, NO → cliente, CANCEL → salir
+  if (destinatario === ui.Button.CANCEL) {
+    Logger.log('enviarWhatsAppPdfVendedor: selección cancelada');
     return;
   }
+
+  var telefonoDestino;
+
+  if (destinatario === ui.Button.YES) {
+    Logger.log(correoVendedor);
+    var vendedorInfo = getVendedorInfoAPI(correoVendedor);
+    Logger.log(vendedorInfo);
+    telefonoDestino = vendedorInfo ? vendedorInfo.telefono : null;
+    if (!telefonoDestino) {
+      Logger.log('enviarWhatsAppPdfVendedor: no se encontró teléfono para ' + correoVendedor);
+      return;
+    }
+  } else {
+    var telefonoClienteHoja = cotizadorss.getRange('D7').getValue().toString().replace(/\D/g, '');
+    var prompt = ui.prompt(
+      'Teléfono del cliente',
+      'Ingresa el teléfono del cliente (10 dígitos):' + (telefonoClienteHoja ? '\nSugerido: ' + telefonoClienteHoja : ''),
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (prompt.getSelectedButton() !== ui.Button.OK) return;
+    telefonoDestino = (prompt.getResponseText().toString().replace(/\D/g, '') || telefonoClienteHoja);
+    if (!telefonoDestino) {
+      Logger.log('enviarWhatsAppPdfVendedor: teléfono de cliente vacío');
+      return;
+    }
+  }
+
+  var nombreDestino = (destinatario === ui.Button.YES)
+    ? (nombreVendedor || '')
+    : (cotizadorss.getRange('D4').getValue() || '');
 
   try {
     driveFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); //Twilio necesita descargar el PDF sin auth
     var pdfUrl = 'https://drive.google.com/uc?export=download&id=' + driveFile.getId();
 
     var payload = {
-      telefono: telefonoVendedor.toString().replace(/\D/g, ''),
-      nombre: nombreVendedor || '',
+      telefono: telefonoDestino.toString().replace(/\D/g, ''),
+      nombre: nombreDestino,
       folio: folio || '',
       pdfUrl: pdfUrl
     };

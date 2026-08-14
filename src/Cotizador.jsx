@@ -31,8 +31,9 @@ const ChevronRight = () => <span>→</span>;
 const ChevronLeft = () => <span>←</span>;
 const Check = () => <span>✓</span>;
 
+// URL nueva (DataCRM)
 const SCRIPT_URL =
-  "https://script.google.com/macros/s/AKfycbyz30JsL4QF53tWxuZi4xVm7XNRTaGsnfGK38WeiI6Bopr49d1m3jPP8ADOy2izCJoP/exec";
+  "https://script.google.com/macros/s/AKfycbwknxoUXrba3x-i4pcVFntcnufWrOq62qFhIMt12l8V3tzEZpcCirOoBVa-g3aixGq6/exec";
 
 const SCRIPT_EMAIL_URL =
   "https://script.google.com/macros/s/AKfycbzVoZHcf245fOicMGh5zeiLFPToBjh-QneJfcrW98fakMcEBW00tPO3ba_frnNpEnAK/exec";
@@ -261,7 +262,8 @@ export default function Cotizador() {
     const vendedorCodigo = vendedor.codigo;
     const vendedorEmail = user.email;
     const vendedorEmailBlade = vendedor.correoBlade;
-    const vendedorTkUpnify = vendedor.tk_usuario;
+    const dataCrmId = vendedor.dataCrmId;
+    const dataCrmUsername = vendedor.dataCrmUsername;
 
 
     const folderId = vendedor.folderId;
@@ -319,7 +321,63 @@ export default function Cotizador() {
       setProgressPhase('sheets');
 
       // =========================
-      // 2) CREAR GOOGLE SHEETS (UNO POR COTIZACIÓN)
+      // 2) VERIFICAR / REGISTRAR EN DataCRM (solo si no viene de URL)
+      // =========================
+      let resolvedCrmUrl = crmUrl;
+      let notificarFlorencia = 'false';
+      let propietarioId = '';
+
+      // construye la URL de DataCRM a partir del id compuesto ("12xNNNNN")
+      const buildDataCrmUrl = (id) => {
+        const record = id?.split('x')[1];
+        return record
+          ? `https://server8.datacrm.la/datacrm/asiarobotica/index.php?module=Contacts&view=Detail&record=${record}`
+          : '';
+      };
+
+      if (!crmUrl) {
+        const qs = new URLSearchParams();
+        if (formData.correo) qs.set('email', formData.correo);
+        if (formData.telefono) qs.set('movil', formData.telefono.replace(/\D/g, ''));
+
+        const buscarRes = await fetch(
+          `https://desarrollotecnologicoar.com/api25/contactos/buscar?${qs.toString()}`
+        );
+        const buscarData = await buscarRes.json();
+        const encontrados = buscarData?.data ?? [];
+
+        if (encontrados.length > 0) {
+          const contacto = encontrados[0];
+          resolvedCrmUrl = buildDataCrmUrl(contacto.id);
+          const esPropio = contacto.assigned_user_id === dataCrmId;
+          if (!esPropio) propietarioId = contacto.assigned_user_id;
+          const msg = esPropio
+            ? `Este prospecto ya existe en DataCRM y es tuyo:\n${contacto.firstname} ${contacto.lastname}`
+            : `Este prospecto ya existe en DataCRM y pertenece a otro vendedor:\n${contacto.firstname} ${contacto.lastname}\n\nSe notificará a Florencia. La cotización se generará de todas formas.`;
+          alert(msg);
+          notificarFlorencia = (!esPropio).toString();
+        } else {
+          // Registrar contacto nuevo en DataCRM
+          const crearRes = await fetch('https://desarrollotecnologicoar.com/api25/contactos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              firstname: '',
+              lastname: `${formData.nombre} ${formData.apellido || ''}`.trim(),
+              mobile: formData.telefono.replace(/\D/g, ''),
+              email: formData.correo || '',
+              assigned_user_id: dataCrmId,
+            }),
+          });
+          const crearData = await crearRes.json();
+          if (crearData?.success && crearData?.data?.id) {
+            resolvedCrmUrl = buildDataCrmUrl(crearData.data.id);
+          }
+        }
+      }
+
+      // =========================
+      // 3) CREAR GOOGLE SHEETS (UNO POR COTIZACIÓN)
       // =========================
       const nuevasCotizaciones = [];
 
@@ -346,9 +404,11 @@ export default function Cotizador() {
           correoVendedorBlade: vendedorEmailBlade,
           nombreVendedor: nombre_completo,
           telefonoVendedor: telefonoVendedor,
-          crmUrl: crmUrl || "",
-          tkSesion: "web",
-          tkUsuario: vendedorTkUpnify,
+          crmUrl: resolvedCrmUrl || "",
+          dataCrmId: dataCrmId || "",
+          dataCrmUsername: dataCrmUsername || "",
+          notificarFlorencia: idx === 0 ? notificarFlorencia : 'false',
+          propietarioId: idx === 0 ? propietarioId : '',
         });
 
         const sheetRes = await fetch(`${SCRIPT_URL}?${params.toString()}`);
@@ -396,7 +456,7 @@ export default function Cotizador() {
       console.log("Link generado:", linkCotizaciones);
 
       // =========================
-      // 3) WHATSAPP
+      // 4) WHATSAPP
       // =========================
       const whatsappRes = await fetch(
         "https://desarrollotecnologicoar.com/api5/enviar_cotizaciones",
@@ -417,7 +477,7 @@ export default function Cotizador() {
       }
 
       // =========================
-      // 4) CORREO (APPS SCRIPT doGet)
+      // 5) CORREO (APPS SCRIPT doGet)
       // =========================
       const emailParams = new URLSearchParams({
         destinatario: vendedorEmail,

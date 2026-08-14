@@ -44,10 +44,10 @@ export default function Prospecto({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {[
-          ["correo", "Correo Electrónico", "email"],
           ["nombre", "Nombre", "text"],
           ["apellido", "Apellido", "text"],
-          ["telefono", "Teléfono", "tel"]
+          ["telefono", "Teléfono", "tel"],
+          ["correo", "Correo Electrónico", "email"]
         ].map(([name, label, type]) => (
           <div key={name} className="space-y-1">
             <label className="text-xs font-bold uppercase text-gray-500 tracking-wider">

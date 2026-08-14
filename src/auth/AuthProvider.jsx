@@ -63,7 +63,8 @@ export function AuthProvider({ children }) {
             telefono: vendedorData.telefono,
             correoBlade: vendedorData.correo_blade,
             ultimoFolio: vendedorData.ultimo_folio_usado,
-            tk_usuario: vendedorData.tk_usuario,
+            dataCrmId: vendedorData.datacrm_id,
+            dataCrmUsername: vendedorData.datacrm_username,
           });
         }
       } catch (err) {
