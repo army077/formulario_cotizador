@@ -5,6 +5,9 @@
 
 var WHATSAPP_API_BASE = 'https://desarrollotecnologicoar.com/api5';
 
+// Nota de seguimiento capturada en Create PDF.gs para personalizar el mensaje de WhatsApp (máx. 80 chars)
+var _notaWhatsApp = '';
+
 /**
  * Envía por WhatsApp el link del PDF recién generado al vendedor.
  * El teléfono se busca en la BD (api19, tabla vendedores_folios) a partir del correo del vendedor.
@@ -24,46 +27,15 @@ function enviarWhatsAppPdfVendedor(correoVendedor, nombreVendedor, driveFile, fo
     return;
   }
 
-  var destinatario = ui.alert(
-    '¿A quién enviar el PDF?',
-    'SÍ = Vendedor (mi teléfono)  |  NO = Cliente (ingresar teléfono)',
-    ui.ButtonSet.YES_NO_CANCEL  // YES = Vendedor, NO = Cliente, CANCEL = cancelar
-  );
-  // YES_NO_CANCEL: YES → vendedor, NO → cliente, CANCEL → salir
-  if (destinatario === ui.Button.CANCEL) {
-    Logger.log('enviarWhatsAppPdfVendedor: selección cancelada');
+  var vendedorInfo = getVendedorInfoAPI(correoVendedor);
+  var telefonoDestino = vendedorInfo ? vendedorInfo.telefono : null;
+  if (!telefonoDestino) {
+    Logger.log('enviarWhatsAppPdfVendedor: no se encontró teléfono para ' + correoVendedor);
     return;
   }
 
-  var telefonoDestino;
-
-  if (destinatario === ui.Button.YES) {
-    Logger.log(correoVendedor);
-    var vendedorInfo = getVendedorInfoAPI(correoVendedor);
-    Logger.log(vendedorInfo);
-    telefonoDestino = vendedorInfo ? vendedorInfo.telefono : null;
-    if (!telefonoDestino) {
-      Logger.log('enviarWhatsAppPdfVendedor: no se encontró teléfono para ' + correoVendedor);
-      return;
-    }
-  } else {
-    var telefonoClienteHoja = cotizadorss.getRange('D7').getValue().toString().replace(/\D/g, '');
-    var prompt = ui.prompt(
-      'Teléfono del cliente',
-      'Ingresa el teléfono del cliente (10 dígitos):' + (telefonoClienteHoja ? '\nSugerido: ' + telefonoClienteHoja : ''),
-      ui.ButtonSet.OK_CANCEL
-    );
-    if (prompt.getSelectedButton() !== ui.Button.OK) return;
-    telefonoDestino = (prompt.getResponseText().toString().replace(/\D/g, '') || telefonoClienteHoja);
-    if (!telefonoDestino) {
-      Logger.log('enviarWhatsAppPdfVendedor: teléfono de cliente vacío');
-      return;
-    }
-  }
-
-  var nombreDestino = (destinatario === ui.Button.YES)
-    ? (nombreVendedor || '')
-    : (cotizadorss.getRange('D4').getValue() || '');
+  var nombreCliente = cotizadorss.getRange('D4').getValue() || '';
+  var nota = _notaWhatsApp || '';
 
   try {
     driveFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); //Twilio necesita descargar el PDF sin auth
@@ -71,7 +43,7 @@ function enviarWhatsAppPdfVendedor(correoVendedor, nombreVendedor, driveFile, fo
 
     var payload = {
       telefono: telefonoDestino.toString().replace(/\D/g, ''),
-      nombre: nombreDestino,
+      nombre: nombreCliente + ', ' + (nota || 'tu cotización con folio ' + folio + ' ya está lista.'),
       folio: folio || '',
       pdfUrl: pdfUrl
     };
