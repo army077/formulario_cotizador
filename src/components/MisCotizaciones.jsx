@@ -67,7 +67,7 @@ export default function MisCotizaciones() {
   }, [foliosArr]);
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] font-sans antialiased text-[#000000]">
+    <div className="min-h-full bg-[#F6F6F6] font-sans antialiased text-[#000000]">
       {/* Header Estilo Uber */}
       <header className="bg-white border-b border-[#EEEEEE] sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-6 py-5 flex items-center justify-between">

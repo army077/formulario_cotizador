@@ -1,7 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { signOut } from "firebase/auth";
-import { auth } from "./lib/firebase";
 
 import {
   apiGetInfoVendedor,
@@ -22,7 +19,6 @@ import Resumen from "./components/resumen";
 /* Types / Constantes */
 import { PhoneType, PersonType } from "./types";
 
-import logoVertical from "./assets/logo_ar.png";
 import Login from "./components/login";
 import { useAuth } from "./auth/AuthProvider";
 
@@ -134,7 +130,7 @@ function UserMenu({ user, onLogout }) {
 }
 
 export default function Cotizador() {
-  const { user, vendedor, loading, isAdmin } = useAuth();
+  const { user, vendedor, loading } = useAuth();
 
   const [step, setStep] = useState(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -194,19 +190,6 @@ export default function Cotizador() {
         ? p[key].filter((e) => e !== equipo)
         : [...p[key], equipo]
     }));
-  };
-
-  const handleLogout = async () => {
-    try {
-      // Si tu AuthProvider ya trae un método (ej: logout), aquí podrías llamarlo.
-      // Por ahora, hacemos signOut directo a Firebase:
-      await signOut(auth);
-      // opcional: limpia UI
-      window.location.reload();
-    } catch (e) {
-      console.error("Logout error:", e);
-      alert("No se pudo cerrar sesión");
-    }
   };
 
   /* Importación rápida CRM (DataCRM) */
@@ -535,7 +518,7 @@ export default function Cotizador() {
     }[progressPhase] ?? 'Procesando…';
 
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center px-4">
+      <div className="min-h-full bg-slate-900 flex items-center justify-center px-4">
         <div className="w-full max-w-md">
           {/* Header */}
           <div className="text-center mb-8">
@@ -651,7 +634,7 @@ export default function Cotizador() {
   /* Pantalla final */
   if (isSubmitted) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+      <div className="min-h-full flex items-center justify-center bg-gray-50 px-4">
         <div className="bg-white p-10 rounded-2xl shadow-xl max-w-md w-full">
           <h2 className="text-2xl font-black mb-2 text-center">
             Cotizaciones generadas
@@ -705,65 +688,9 @@ export default function Cotizador() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="min-h-screen bg-slate-50 flex flex-col"
+      className="min-h-full bg-slate-50 flex flex-col"
     >
-      {/* HEADER GLOBAL */}
-      <header className="bg-[#231F20] text-white py-6 px-4 shadow-lg sticky top-0 z-50">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-
-          {/* LOGO + FRASE */}
-          <div className="flex items-center gap-4">
-
-            {/* Logo */}
-            <img
-              src={logoVertical}
-              alt="Asia Robótica"
-              className="h-14 object-contain"
-            />
-
-            {/* Texto corporativo */}
-            <div className="flex flex-col">
-              <h1 className="text-lg font-black tracking-tight uppercase leading-none">
-                Asia <span className="text-[#ED1C24]">Robótica</span>
-              </h1>
-
-              <p className="text-[10px] text-gray-500 font-medium tracking-[0.2em] uppercase mt-1">
-                Equipos que sí duran, soporte confiable
-              </p>
-            </div>
-          </div>
-
-          {/* DERECHA: indicador + admin + user menu */}
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 bg-[#ED1C24] px-4 py-2 rounded-full text-xs font-bold">
-              <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
-              VINCULACIÓN CRM ACTIVA
-            </div>
-
-            <Link
-              to="/cotizaciones"
-              className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 transition-colors text-white px-3 py-2 rounded-full text-xs font-bold"
-            >
-              Mis cotizaciones
-            </Link>
-
-            {isAdmin && (
-              <Link
-                to="/admin/catalogo"
-                className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 transition-colors text-white px-3 py-2 rounded-full text-xs font-bold"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                Admin
-              </Link>
-            )}
-
-            <UserMenu user={user} onLogout={handleLogout} />
-          </div>
-
-        </div>
-      </header>
-
-      <main className="flex-1 max-w-4xl mx-auto px-4 py-10">
+      <main className="flex-1 max-w-4xl mx-auto px-4 py-10 w-full">
         <div className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
 
           {/* CONTENIDO DEL STEP */}

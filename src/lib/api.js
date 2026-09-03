@@ -178,3 +178,26 @@ export const apiGetMisCotizaciones = (email) =>
 
 export const apiGetCotizacionDetalle = (folio) =>
   api.get(`/cotizaciones/${folio}`).then((r) => r.data);
+
+/* =========================
+   Boletines (emitidos)
+========================= */
+export const apiGetBoletines = () =>
+  api.get(`/cotizaciones/boletines/`).then((r) => r.data);
+
+export const apiGetBoletinRevisiones = (folio) =>
+  api.get(`/boletin-revisiones/${folio}`).then((r) => r.data);
+
+/* =========================
+   Handshakes (encuesta de satisfacción)
+========================= */
+export const apiGetHandshakes = (email) =>
+  api.get(`/handshakes/vendedor/${encodeURIComponent(email)}`).then((r) => r.data);
+
+export const apiGetHandshakeDetalle = (id) =>
+  api.get(`/handshakes/${id}`).then((r) => r.data);
+
+export const apiMarcarHandshakeContactado = (id) =>
+  api.put(`/handshakes/${id}/contactado`).then((r) => r.data);
+
+// La encuesta de satisfacción aún no tiene campos definidos (queda en stand by).

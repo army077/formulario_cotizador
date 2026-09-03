@@ -20,7 +20,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f] flex items-center justify-center px-4">
+    <div className="min-h-screen bg-white flex items-center justify-center px-4">
       {/* Card */}
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-10">
 
