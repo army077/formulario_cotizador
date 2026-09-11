@@ -18,6 +18,7 @@ import Resumen from "./components/resumen";
 
 /* Types / Constantes */
 import { PhoneType, PersonType } from "./types";
+import { normalizeLegacyPhone } from "./lib/countries";
 
 import Login from "./components/login";
 import { useAuth } from "./auth/AuthProvider";
@@ -158,6 +159,7 @@ export default function Cotizador() {
     nombre: "",
     apellido: "",
     telefono: "",
+    paisTelefono: "MX",
     tipoTelefono: PhoneType.CELULAR,
     tipoPersona: PersonType.FISICA_CONTACTO,
     origen: "WhatsApp",
@@ -216,13 +218,17 @@ export default function Cotizador() {
       console.log(v);
       const origen = v.origen || "WhatsApp";
 
+      const { digits: telefonoNormalizado, iso2 } = normalizeLegacyPhone(
+        v.movil || v.telefono || formData.telefono
+      );
 
       setFormData((p) => ({
         ...p,
         correo: v.correo || p.correo || "",
         nombre: v.nombre || p.nombre || "",
         apellido: v.apellidos || p.apellido || "",
-        telefono: (v.movil || v.telefono || p.telefono || "").replace(/\s+/g, ""),
+        telefono: telefonoNormalizado || p.telefono || "",
+        paisTelefono: telefonoNormalizado ? iso2 : p.paisTelefono,
         empresa: v.empresa || p.empresa || "",
         origen,
       }));

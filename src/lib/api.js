@@ -200,4 +200,5 @@ export const apiGetHandshakeDetalle = (id) =>
 export const apiMarcarHandshakeContactado = (id) =>
   api.put(`/handshakes/${id}/contactado`).then((r) => r.data);
 
-// La encuesta de satisfacción aún no tiene campos definidos (queda en stand by).
+export const apiGuardarEncuestaHandshake = (id, payload) =>
+  api.post(`/handshakes/${id}/encuesta`, payload).then((r) => r.data);

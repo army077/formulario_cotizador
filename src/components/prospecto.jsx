@@ -1,5 +1,6 @@
 import React from "react";
 import { Sparkles } from "./ui";
+import PhoneInput from "./PhoneInput";
 
 export default function Prospecto({
   formData,
@@ -46,7 +47,6 @@ export default function Prospecto({
         {[
           ["nombre", "Nombre", "text"],
           ["apellido", "Apellido", "text"],
-          ["telefono", "Teléfono", "tel"],
           ["correo", "Correo Electrónico", "email"]
         ].map(([name, label, type]) => (
           <div key={name} className="space-y-1">
@@ -63,6 +63,14 @@ export default function Prospecto({
             />
           </div>
         ))}
+
+        <PhoneInput
+          value={formData.telefono}
+          countryIso={formData.paisTelefono}
+          onChangeValue={handleChange}
+          onChangeCountry={handleChange}
+          required
+        />
       </div>
     </div>
   );

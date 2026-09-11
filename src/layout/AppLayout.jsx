@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, FileText, Zap, ShieldCheck, ChevronDown, ChevronRight, LogOut, Search } from "lucide-react";
+import { Home, FileText, Zap, ShieldCheck, ChevronDown, ChevronRight, LogOut, Search, Archive, BarChart3 } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { useAuth } from "../auth/AuthProvider";
 import { apiGetMisCotizaciones } from "../lib/api";
 import { StatusBadge } from "../lib/cotizacionFormat";
 import logoAR from "../assets/logo_ar.png";
-import { COTIZACION_STATUS_ITEMS } from "./navConfig";
+import { COTIZACION_STATUS_ITEMS, LEGACY_UPNIFY_ITEMS, canAccessLegacyUpnify } from "./navConfig";
 
 export default function AppLayout({ children }) {
   const { pathname, search } = useLocation();
@@ -17,6 +17,10 @@ export default function AppLayout({ children }) {
   const onCotizaciones = pathname.startsWith("/cotizaciones");
   const [cotizacionesOpen, setCotizacionesOpen] = useState(onCotizaciones);
   const activeStatus = new URLSearchParams(search).get("status") || "";
+
+  const onLegacy = pathname.startsWith("/legacy");
+  const [legacyOpen, setLegacyOpen] = useState(onLegacy);
+  const canSeeLegacy = canAccessLegacyUpnify(user, isAdmin);
 
   // Búsqueda de folio en tiempo real (barra estilo Shopify)
   const [myCotizaciones, setMyCotizaciones] = useState([]);
@@ -194,6 +198,49 @@ export default function AppLayout({ children }) {
             <Zap size={16} />
             Handshakes
           </Link>
+
+          <Link to="/dashboard-ventas" className={navLinkCls(pathname === "/dashboard-ventas")}>
+            <BarChart3 size={16} />
+            Dashboard de ventas
+          </Link>
+
+          {/* Legacy Upnify + submenu (consulta histórica, solo lectura) — piloto: solo testers/admin */}
+          {canSeeLegacy && (
+          <div>
+            <button
+              type="button"
+              onClick={() => setLegacyOpen((v) => !v)}
+              className={`w-full ${navLinkCls(onLegacy && !legacyOpen)} justify-between`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Archive size={16} />
+                Legacy Upnify
+              </span>
+              {legacyOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            </button>
+
+            {legacyOpen && (
+              <div className="mt-0.5 ml-[26px] border-l border-gray-200 pl-3 space-y-0.5">
+                {LEGACY_UPNIFY_ITEMS.map((item) => {
+                  const active = pathname === item.path;
+                  return (
+                    <Link
+                      key={item.key}
+                      to={item.path}
+                      className={`block px-2.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
+                        active
+                          ? "bg-gray-100 text-gray-900"
+                          : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          )}
 
           <Link to="/cotizacion-lite" className={navLinkCls(pathname === "/cotizacion-lite")}>
             <Zap size={16} />

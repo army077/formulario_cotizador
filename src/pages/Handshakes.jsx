@@ -4,6 +4,7 @@ import Login from "../components/login";
 import {
   apiGetHandshakes,
   apiMarcarHandshakeContactado,
+  apiGuardarEncuestaHandshake,
 } from "../lib/api";
 import { fmtDate } from "../lib/cotizacionFormat";
 
@@ -18,6 +19,101 @@ function StatusBadge({ status }) {
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black ${STATUS_CLS[status] ?? "bg-gray-100 text-gray-500"}`}>
       {status}
     </span>
+  );
+}
+
+const RATINGS = Array.from({ length: 10 }, (_, i) => i + 1);
+
+function RatingSelector({ label, value, onChange }) {
+  return (
+    <div>
+      <p className="text-xs font-bold text-gray-700 mb-2">{label}</p>
+      <div className="grid grid-cols-5 gap-1.5">
+        {RATINGS.map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => onChange(n)}
+            className={`h-8 rounded-lg text-xs font-black transition-colors ${
+              value === n
+                ? "bg-[#ED1C24] text-white"
+                : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+            }`}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Encuesta de satisfacción del cliente ───────────────────────── */
+function EncuestaForm({ handshake, onClose, onSaved }) {
+  const [calificacionCompra, setCalificacionCompra] = useState(null);
+  const [calificacionEquipo, setCalificacionEquipo] = useState(null);
+  const [comentarios, setComentarios] = useState("");
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  const guardar = async () => {
+    if (!calificacionCompra || !calificacionEquipo) {
+      setError("Captura ambas calificaciones antes de guardar");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      const updated = await apiGuardarEncuestaHandshake(handshake.id, {
+        calificacion_compra: calificacionCompra,
+        calificacion_equipo: calificacionEquipo,
+        comentarios: comentarios.trim() || null,
+      });
+      onSaved(updated);
+      onClose();
+    } catch {
+      setError("No se pudo guardar la encuesta");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <RatingSelector
+        label="Del 1 al 10 ¿qué te pareció la experiencia de compra con Asia Robótica?"
+        value={calificacionCompra}
+        onChange={setCalificacionCompra}
+      />
+      <RatingSelector
+        label="Del 1 al 10 ¿Qué te pareció el equipo adquirido?"
+        value={calificacionEquipo}
+        onChange={setCalificacionEquipo}
+      />
+      <div>
+        <p className="text-xs font-bold text-gray-700 mb-2">
+          ¿Qué podríamos hacer para mejorar tu experiencia de compra y/o el equipo?
+        </p>
+        <textarea
+          value={comentarios}
+          onChange={(e) => setComentarios(e.target.value)}
+          rows={3}
+          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ED1C24]/30"
+          placeholder="Comentarios del cliente (opcional)"
+        />
+      </div>
+
+      {error && <p className="text-xs text-red-600">{error}</p>}
+
+      <button
+        type="button"
+        onClick={guardar}
+        disabled={saving}
+        className="w-full py-2.5 rounded-xl bg-[#ED1C24] text-white text-sm font-black hover:bg-[#d4171e] transition-colors disabled:opacity-60"
+      >
+        {saving ? "Guardando…" : "Guardar encuesta"}
+      </button>
+    </div>
   );
 }
 
@@ -66,12 +162,13 @@ function EncuestaModal({ handshake, onClose, onSaved }) {
         </div>
 
         <p className="text-xs text-gray-500 mb-4">
-          1. Llama al técnico para entender el contexto del servicio. 2. Llama al cliente para la encuesta de satisfacción (por definir).
+          1. Llama al técnico para entender el contexto del servicio. 2. Llama al cliente y
+          captura la encuesta de satisfacción.
         </p>
 
         {error && <p className="text-xs text-red-600 mb-3">{error}</p>}
 
-        {handshake.status === "Pendiente" ? (
+        {handshake.status === "Pendiente" && (
           <button
             type="button"
             onClick={marcarContactado}
@@ -79,8 +176,14 @@ function EncuestaModal({ handshake, onClose, onSaved }) {
           >
             Ya contacté al cliente
           </button>
-        ) : (
-          <p className="text-xs text-center text-gray-400">Ya marcado como {handshake.status}.</p>
+        )}
+
+        {handshake.status === "Contactado" && (
+          <EncuestaForm handshake={handshake} onClose={onClose} onSaved={onSaved} />
+        )}
+
+        {handshake.status === "Completado" && (
+          <p className="text-xs text-center text-gray-400">Encuesta ya registrada. ¡Gracias!</p>
         )}
       </div>
     </div>
