@@ -1,17 +1,29 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
-import { apiGetCotizacionDetalle, apiGetBoletinRevisiones } from "../lib/api";
-import { STATUS_MAP, StatusBadge, fmtDate, fmtMXN } from "../lib/cotizacionFormat";
+import {
+  apiGetCotizacionDetalle,
+  apiGetBoletinRevisiones,
+  apiGetSolicitudCancelacion,
+  apiEjecutarCancelacionBoletin,
+} from "../lib/api";
+import { STATUS_MAP, StatusBadge, fmtDate, fmtMXN, SolicitudCancelacionBadge } from "../lib/cotizacionFormat";
+import { useAuth } from "../auth/AuthProvider";
+import SolicitarCancelacionModal from "../components/SolicitarCancelacionModal";
 
 export default function CotizacionDetalle() {
   const { folio } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [ultimaRevision, setUltimaRevision] = useState(null);
+  const [solicitudCancelacion, setSolicitudCancelacion] = useState(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelando, setCancelando] = useState(false);
+  const [cancelError, setCancelError] = useState(null);
 
   useEffect(() => {
     setLoading(true);
@@ -33,6 +45,38 @@ export default function CotizacionDetalle() {
       })
       .catch(() => setUltimaRevision(null));
   }, [folio]);
+
+  // Un folio es "boletín" cuando ya tiene revisiones registradas (la cotización se queda
+  // en FirmaPedido; el boletín vive como registro aparte en la tabla boletines).
+  const esBoletin = !!ultimaRevision;
+
+  // Si es boletín, revisar si ya hay una solicitud de cancelación en curso.
+  useEffect(() => {
+    if (!esBoletin) {
+      setSolicitudCancelacion(null);
+      return;
+    }
+    apiGetSolicitudCancelacion(folio)
+      .then(setSolicitudCancelacion)
+      .catch(() => setSolicitudCancelacion(null));
+  }, [folio, esBoletin]);
+
+  const ejecutarCancelacion = async () => {
+    setCancelando(true);
+    setCancelError(null);
+    try {
+      await apiEjecutarCancelacionBoletin(folio, {
+        comentario: solicitudCancelacion?.motivo,
+        usuario_email: user?.email,
+      });
+      setSolicitudCancelacion((prev) => (prev ? { ...prev, status: "Ejecutada" } : prev));
+      setData((prev) => (prev ? { ...prev, status: "Cancelada" } : prev));
+    } catch {
+      setCancelError("No se pudo cancelar el boletín");
+    } finally {
+      setCancelando(false);
+    }
+  };
 
   const equipos    = data?.items?.filter((i) => i.tipo?.toUpperCase() === "MAQUINA") ?? [];
   const accesorios = data?.items?.filter((i) => i.tipo?.toUpperCase() === "ACCESORIO") ?? [];
@@ -97,6 +141,75 @@ export default function CotizacionDetalle() {
                 </a>
               )}
             </div>
+
+            {/* Cancelación de boletín: solicitud del vendedor + autorización del coordinador */}
+            {esBoletin && (
+              <section className="bg-white rounded-2xl border border-gray-200 p-5">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                    Cancelación de boletín
+                  </p>
+                  {solicitudCancelacion && (
+                    <SolicitudCancelacionBadge status={solicitudCancelacion.status} />
+                  )}
+                </div>
+
+                {!solicitudCancelacion && (
+                  <>
+                    <p className="text-sm text-gray-500 mb-3">
+                      Si este boletín ya no procede, solicita su cancelación al coordinador.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShowCancelModal(true)}
+                      className="px-4 py-2 rounded-xl border border-red-200 text-red-600 text-sm font-black hover:bg-red-50 transition-colors"
+                    >
+                      Solicitar cancelación
+                    </button>
+                  </>
+                )}
+
+                {solicitudCancelacion?.status === "Pendiente" && (
+                  <p className="text-sm text-gray-600">
+                    Solicitud enviada el {fmtDate(solicitudCancelacion.created_at)}. Esperando
+                    autorización del coordinador.
+                  </p>
+                )}
+
+                {solicitudCancelacion?.status === "Rechazada" && (
+                  <div className="space-y-2">
+                    <p className="text-sm text-gray-600">
+                      {solicitudCancelacion.resuelto_comentario || "El coordinador rechazó la solicitud."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShowCancelModal(true)}
+                      className="px-4 py-2 rounded-xl border border-red-200 text-red-600 text-sm font-black hover:bg-red-50 transition-colors"
+                    >
+                      Solicitar de nuevo
+                    </button>
+                  </div>
+                )}
+
+                {solicitudCancelacion?.status === "Aprobada" && (
+                  <div className="space-y-3">
+                    <p className="text-sm text-gray-600">
+                      El coordinador autorizó la cancelación. Al confirmar, se notificará a
+                      Planner y Compras.
+                    </p>
+                    {cancelError && <p className="text-xs text-red-600">{cancelError}</p>}
+                    <button
+                      type="button"
+                      onClick={ejecutarCancelacion}
+                      disabled={cancelando}
+                      className="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-black hover:bg-red-700 transition-colors disabled:opacity-60"
+                    >
+                      {cancelando ? "Cancelando…" : "Cancelar boletín"}
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
 
             {/* Última revisión del boletín (motivo del cambio) */}
             {ultimaRevision && (
@@ -299,6 +412,15 @@ export default function CotizacionDetalle() {
           </div>
         )}
       </main>
+
+      {showCancelModal && (
+        <SolicitarCancelacionModal
+          folio={folio}
+          usuarioEmail={user?.email}
+          onClose={() => setShowCancelModal(false)}
+          onSolicitada={setSolicitudCancelacion}
+        />
+      )}
     </div>
   );
 }

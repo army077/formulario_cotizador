@@ -8,6 +8,7 @@ import CotizacionDetalle from "./pages/CotizacionDetalle";
 import CotizadorLite from "./pages/CotizadorLite";
 import DashboardVentas from "./pages/DashboardVentas";
 import Handshakes from "./pages/Handshakes";
+import SolicitudesCancelacion from "./pages/SolicitudesCancelacion";
 import LegacyContactos from "./pages/legacy/LegacyContactos";
 import LegacyClientes from "./pages/legacy/LegacyClientes";
 import LegacyVentas from "./pages/legacy/LegacyVentas";
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="/cotizaciones" element={<Cotizaciones />} />
         <Route path="/cotizaciones/:folio" element={<CotizacionDetalle />} />
         <Route path="/handshakes" element={<Handshakes />} />
+        <Route path="/solicitudes-cancelacion" element={<SolicitudesCancelacion />} />
         <Route path="/dashboard-ventas" element={<DashboardVentas />} />
 
         {/* Legacy Upnify — consulta histórica de solo lectura (piloto restringido) */}

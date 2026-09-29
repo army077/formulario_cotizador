@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, FileText, Zap, ShieldCheck, ChevronDown, ChevronRight, LogOut, Search, Archive, BarChart3 } from "lucide-react";
+import { Home, FileText, Zap, ShieldCheck, ChevronDown, ChevronRight, LogOut, Search, Archive, BarChart3, XCircle } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { useAuth } from "../auth/AuthProvider";
@@ -30,7 +30,7 @@ export default function AppLayout({ children }) {
 
   useEffect(() => {
     if (!user?.email) return;
-    apiGetMisCotizaciones(user.email).then(setMyCotizaciones).catch(() => {});
+    apiGetMisCotizaciones(user.email).then((data) => setMyCotizaciones(data.items || [])).catch(() => {});
   }, [user?.email]);
 
   useEffect(() => {
@@ -199,6 +199,11 @@ export default function AppLayout({ children }) {
             Handshakes
           </Link>
 
+          <Link to="/solicitudes-cancelacion" className={navLinkCls(pathname === "/solicitudes-cancelacion")}>
+            <XCircle size={16} />
+            Solicitudes de cancelación
+          </Link>
+
           <Link to="/dashboard-ventas" className={navLinkCls(pathname === "/dashboard-ventas")}>
             <BarChart3 size={16} />
             Dashboard de ventas
@@ -242,10 +247,13 @@ export default function AppLayout({ children }) {
           </div>
           )}
 
-          <Link to="/cotizacion-lite" className={navLinkCls(pathname === "/cotizacion-lite")}>
-            <Zap size={16} />
-            Cotización Lite
-          </Link>
+          {/* Cotización Lite: solo se usa en expos, oculta del menú por ahora */}
+          {false && (
+            <Link to="/cotizacion-lite" className={navLinkCls(pathname === "/cotizacion-lite")}>
+              <Zap size={16} />
+              Cotización Lite
+            </Link>
+          )}
 
           {isAdmin && (
             <Link to="/admin/catalogo" className={navLinkCls(pathname.startsWith("/admin"))}>

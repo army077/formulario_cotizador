@@ -139,6 +139,11 @@ export default function Cotizador() {
   const [isGenerating, setIsGenerating] = useState(false);     // solo para la generación de cotizaciones
   const [crmUrl, setCrmUrl] = useState("");
 
+  // Aviso de duplicado en DataCRM: null (sin verificar), 'checking',
+  // { status: 'found'|'not_found', esPropio, contactoNombre, propietarioNombre }
+  const [crmMatch, setCrmMatch] = useState(null);
+  const vendedoresCrmRef = useRef(null);
+
   const [sheetUrl, setSheetUrl] = useState(null);
   const [folioGenerado, setFolioGenerado] = useState(null);
 
@@ -167,8 +172,86 @@ export default function Cotizador() {
     equiposBlade: []
   });
 
+  /* Verifica si el contacto (correo/tel) ya existe en DataCRM y de quién es */
+  const resolverNombreVendedorCrm = async (userId, fallback = "otro vendedor") => {
+    if (!userId) return fallback;
+    // DataCRM a veces da el id completo ("19x30") y a veces solo el numérico ("30")
+    const idCompleto = userId.includes("x") ? userId : `19x${userId}`;
+    if (!vendedoresCrmRef.current) {
+      try {
+        const r = await fetch("https://desarrollotecnologicoar.com/api25/usuarios/vendedores");
+        const j = await r.json();
+        vendedoresCrmRef.current = j?.data || [];
+      } catch {
+        vendedoresCrmRef.current = [];
+      }
+    }
+    const u = vendedoresCrmRef.current.find((v) => v.id === idCompleto);
+    return u ? `${u.first_name || ""} ${u.last_name || ""}`.trim() || fallback : fallback;
+  };
+
+  const verificarContactoCrm = async () => {
+    if (!formData.correo && !formData.telefono) {
+      setCrmMatch(null);
+      return;
+    }
+    setCrmMatch({ status: "checking" });
+    try {
+      const qs = new URLSearchParams();
+      if (formData.correo) qs.set("email", formData.correo);
+      if (formData.telefono) qs.set("movil", formData.telefono.replace(/\D/g, ""));
+
+      const r = await fetch(`https://desarrollotecnologicoar.com/api25/contactos/buscar?${qs.toString()}`);
+      const j = await r.json();
+      const encontrados = j?.data ?? [];
+
+      if (!encontrados.length) {
+        setCrmMatch({ status: "not_found" });
+        return;
+      }
+
+      const contacto = encontrados[0];
+      const esPropio = contacto.assigned_user_id === vendedor.dataCrmId;
+
+      // Qué fue lo que hizo match: correo, teléfono o ambos
+      const correoCoincide =
+        !!formData.correo && !!contacto.email &&
+        formData.correo.trim().toLowerCase() === contacto.email.trim().toLowerCase();
+      const telefonoIngresado = formData.telefono.replace(/\D/g, "");
+      const telefonoCoincide =
+        !!telefonoIngresado && !!contacto.mobile &&
+        (contacto.mobile.endsWith(telefonoIngresado.slice(-8)) || telefonoIngresado.endsWith(contacto.mobile.slice(-8)));
+      const coincidePor = [correoCoincide && "correo", telefonoCoincide && "teléfono"].filter(Boolean).join(" y ");
+
+      const propietarioNombre = await resolverNombreVendedorCrm(contacto.assigned_user_id);
+
+      // DataCRM usa distintos separadores/formatos según cómo se agregó el colaborador:
+      // "19x48,19x31" (ids completos con coma) o "30 |##| 37 |##| 26" (ids sueltos con |##|)
+      const collaboratorIds = (contacto.collaborators || "")
+        .split(/\s*\|##\|\s*|,/)
+        .map((id) => id.trim())
+        .filter(Boolean);
+      const compartidoCon = await Promise.all(
+        collaboratorIds.map((id) => resolverNombreVendedorCrm(id, `Vendedor ${id}`))
+      );
+
+      setCrmMatch({
+        status: "found",
+        esPropio,
+        contactoNombre: `${contacto.firstname} ${contacto.lastname}`.trim(),
+        propietarioNombre,
+        compartidoCon,
+        coincidePor: coincidePor || "datos similares",
+      });
+    } catch (err) {
+      console.error("Error verificando contacto en DataCRM:", err);
+      setCrmMatch(null);
+    }
+  };
+
   /* Navegación */
   const nextStep = () => {
+    if (step === 1) verificarContactoCrm();
     setStep((s) => {
       const next = Math.min(s + 1, 3);
       console.log("STEP ACTUAL:", s, "→ STEP SIGUIENTE:", next);
@@ -701,6 +784,46 @@ export default function Cotizador() {
 
           {/* CONTENIDO DEL STEP */}
           <div className="p-8 md:p-10">
+            {step >= 2 && crmMatch && (
+              <div className="mb-6">
+                {crmMatch.status === "checking" && (
+                  <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-100 text-gray-500 text-xs font-bold">
+                    Verificando contacto en DataCRM...
+                  </span>
+                )}
+                {crmMatch.status === "found" && (
+                  <div
+                    className={`rounded-2xl border px-4 py-3 text-xs space-y-1 ${
+                      crmMatch.esPropio
+                        ? "bg-green-50 border-green-200 text-green-800"
+                        : "bg-amber-50 border-amber-200 text-amber-900"
+                    }`}
+                  >
+                    <p className="font-black">
+                      {crmMatch.esPropio ? "✓" : "⚠"} Contacto ya existe en DataCRM: {crmMatch.contactoNombre}
+                    </p>
+                    <p>
+                      <span className="font-bold">Coincide por:</span> {crmMatch.coincidePor}
+                    </p>
+                    <p>
+                      <span className="font-bold">Propietario:</span>{" "}
+                      {crmMatch.propietarioNombre}
+                      {crmMatch.esPropio ? " (tú)" : ""}
+                    </p>
+                    <p>
+                      <span className="font-bold">Compartido con:</span>{" "}
+                      {crmMatch.compartidoCon.length ? crmMatch.compartidoCon.join(", ") : "nadie"}
+                    </p>
+                  </div>
+                )}
+                {crmMatch.status === "not_found" && (
+                  <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 text-blue-600 text-xs font-bold">
+                    Contacto nuevo — se creará en DataCRM
+                  </span>
+                )}
+              </div>
+            )}
+
             {step === 1 && (
               <Prospecto
                 formData={formData}

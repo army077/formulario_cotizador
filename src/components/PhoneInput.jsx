@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { COUNTRIES, DEFAULT_COUNTRY_ISO, getCountry } from "../lib/countries";
+import { COUNTRIES, DEFAULT_COUNTRY_ISO, getCountry, getFullPrefix } from "../lib/countries";
 
 /*
  * Input de teléfono con selector de país (lada) + validación de largo
@@ -20,6 +20,8 @@ export default function PhoneInput({
 
   const localDigits = useMemo(() => {
     const digits = (value || "").replace(/\D/g, "");
+    const fullPrefix = getFullPrefix(country);
+    if (digits.startsWith(fullPrefix)) return digits.slice(fullPrefix.length);
     return digits.startsWith(country.dial) ? digits.slice(country.dial.length) : digits;
   }, [value, country]);
 
@@ -66,7 +68,7 @@ export default function PhoneInput({
 
   const emit = (nextCountry, nextLocalDigits) => {
     const capped = nextLocalDigits.slice(0, nextCountry.len);
-    onChangeValue({ target: { name, value: capped ? nextCountry.dial + capped : "" } });
+    onChangeValue({ target: { name, value: capped ? getFullPrefix(nextCountry) + capped : "" } });
   };
 
   const handleSelectCountry = (c) => {
