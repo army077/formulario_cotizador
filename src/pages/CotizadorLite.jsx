@@ -7,6 +7,8 @@ import {
   apiGuardarUrlSheet,
 } from "../lib/api";
 import { PhoneType, PersonType } from "../types";
+import { getCrmCountryFromPhone } from "../lib/countries";
+import OrigenCrmModal from "../components/OrigenCrmModal";
 
 // URL del deployment (Web App) del script standalone "Scrip Cotizador Lite".
 // TODO: reemplazar por la URL real una vez publicado el deployment.
@@ -53,6 +55,7 @@ export default function CotizadorLite() {
 
   const [equipos, setEquipos] = useState([]);
   const [loadingCatalogo, setLoadingCatalogo] = useState(true);
+  const [origenModal, setOrigenModal] = useState(null);
 
   const [formData, setFormData] = useState({
     correo: "",
@@ -114,6 +117,25 @@ export default function CotizadorLite() {
       return;
     }
 
+    // Contacto nuevo en DataCRM: pedir origen/canal/fase antes de generar nada
+    let encontradosPrev = null;
+    let extrasNuevo = {};
+    try {
+      const qsPre = new URLSearchParams();
+      if (formData.correo) qsPre.set("email", formData.correo);
+      if (formData.telefono) qsPre.set("movil", formData.telefono.replace(/\D/g, ""));
+      const preRes = await fetch(`https://desarrollotecnologicoar.com/api25/contactos/buscar?${qsPre.toString()}`);
+      encontradosPrev = (await preRes.json())?.data ?? [];
+    } catch (err) {
+      console.error("Pre-búsqueda DataCRM falló:", err);
+    }
+    if (encontradosPrev && encontradosPrev.length === 0) {
+      const extras = await new Promise((resolve) => setOrigenModal({ resolve }));
+      setOrigenModal(null);
+      if (!extras) return;
+      extrasNuevo = extras;
+    }
+
     setIsGenerating(true);
     setError("");
 
@@ -153,11 +175,13 @@ export default function CotizadorLite() {
       if (formData.correo) qsCrm.set("email", formData.correo);
       if (formData.telefono) qsCrm.set("movil", formData.telefono.replace(/\D/g, ""));
 
-      const buscarRes = await fetch(
-        `https://desarrollotecnologicoar.com/api25/contactos/buscar?${qsCrm.toString()}`
-      );
-      const buscarData = await buscarRes.json();
-      const encontrados = buscarData?.data ?? [];
+      let encontrados = encontradosPrev;
+      if (!encontrados) {
+        const buscarRes = await fetch(
+          `https://desarrollotecnologicoar.com/api25/contactos/buscar?${qsCrm.toString()}`
+        );
+        encontrados = (await buscarRes.json())?.data ?? [];
+      }
 
       if (encontrados.length > 0) {
         const contacto = encontrados[0];
@@ -177,6 +201,9 @@ export default function CotizadorLite() {
             mobile: formData.telefono.replace(/\D/g, ""),
             email: formData.correo || "",
             assigned_user_id: vendedor.dataCrmId,
+            mailingcountry: getCrmCountryFromPhone(formData.telefono),
+            origin_creation_contact_pick: "App Mobile",
+            ...extrasNuevo,
           }),
         });
         const crearData = await crearRes.json();
@@ -289,6 +316,12 @@ export default function CotizadorLite() {
 
   return (
     <form onSubmit={handleSubmit} className="min-h-full bg-slate-50 flex flex-col">
+      {origenModal && (
+        <OrigenCrmModal
+          onConfirm={(v) => origenModal.resolve(v)}
+          onCancel={() => origenModal.resolve(null)}
+        />
+      )}
       <main className="flex-1 max-w-3xl mx-auto px-4 py-10 w-full">
         <div className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100 p-8 md:p-10 space-y-10">
           <div className="flex flex-col gap-1 -mt-2 mb-2">

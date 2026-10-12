@@ -28,6 +28,23 @@ export function getCountry(iso2) {
   return COUNTRIES.find((c) => c.iso2 === iso2) || COUNTRIES.find((c) => c.iso2 === DEFAULT_COUNTRY_ISO);
 }
 
+/* País (nombre tal como existe en la lista de DataCRM) deducido de la lada del teléfono. */
+const CRM_COUNTRY_NAME = { PA: "Panama" };
+const DO_AREA = ["809", "829", "849"];
+const PR_AREA = ["787", "939"];
+export function getCrmCountryFromPhone(rawPhone) {
+  const digits = (rawPhone || "").replace(/\D/g, "");
+  const c = guessCountryFromDigits(digits);
+  if (!c) return "";
+  let iso = c.iso2;
+  if (c.dial === "1") {
+    const area = digits.slice(1, 4);
+    iso = DO_AREA.includes(area) ? "DO" : PR_AREA.includes(area) ? "PR" : "US";
+  }
+  if (iso === "PR") return "Estados Unidos";
+  return CRM_COUNTRY_NAME[iso] || COUNTRIES.find((x) => x.iso2 === iso)?.name || "";
+}
+
 /* Prefijo completo (lada + dígito extra tipo WhatsApp) que antecede al número local. */
 export function getFullPrefix(country) {
   return `${country.dial}${country.waExtra || ""}`;

@@ -18,8 +18,9 @@ import Resumen from "./components/resumen";
 
 /* Types / Constantes */
 import { PhoneType, PersonType } from "./types";
-import { normalizeLegacyPhone } from "./lib/countries";
+import { normalizeLegacyPhone, getCrmCountryFromPhone } from "./lib/countries";
 
+import OrigenCrmModal from "./components/OrigenCrmModal";
 import Login from "./components/login";
 import { useAuth } from "./auth/AuthProvider";
 
@@ -138,6 +139,8 @@ export default function Cotizador() {
   const [isCrmImporting, setIsCrmImporting] = useState(false); // solo para el botón Vincular CRM
   const [isGenerating, setIsGenerating] = useState(false);     // solo para la generación de cotizaciones
   const [crmUrl, setCrmUrl] = useState("");
+  const [origenModal, setOrigenModal] = useState(null);
+  const pedirOrigenCrm = () => new Promise((resolve) => setOrigenModal({ resolve }));
 
   // Aviso de duplicado en DataCRM: null (sin verificar), 'checking',
   // { status: 'found'|'not_found', esPropio, contactoNombre, propietarioNombre }
@@ -347,6 +350,27 @@ export default function Cotizador() {
       return;
     }
 
+    // Contacto nuevo en DataCRM: pedir origen/canal/fase antes de generar nada
+    let encontradosPrev = null;
+    let extrasNuevo = {};
+    if (!crmUrl) {
+      try {
+        const qsPre = new URLSearchParams();
+        if (formData.correo) qsPre.set('email', formData.correo);
+        if (formData.telefono) qsPre.set('movil', formData.telefono.replace(/\D/g, ''));
+        const preRes = await fetch(`https://desarrollotecnologicoar.com/api25/contactos/buscar?${qsPre.toString()}`);
+        encontradosPrev = (await preRes.json())?.data ?? [];
+      } catch (err) {
+        console.error('Pre-búsqueda DataCRM falló:', err);
+      }
+      if (encontradosPrev && encontradosPrev.length === 0) {
+        const extras = await pedirOrigenCrm();
+        setOrigenModal(null);
+        if (!extras) return;
+        extrasNuevo = extras;
+      }
+    }
+
     setIsGenerating(true);
 
     // Inicializar lista de progreso con los equipos seleccionados
@@ -412,11 +436,13 @@ export default function Cotizador() {
         if (formData.correo) qs.set('email', formData.correo);
         if (formData.telefono) qs.set('movil', formData.telefono.replace(/\D/g, ''));
 
-        const buscarRes = await fetch(
-          `https://desarrollotecnologicoar.com/api25/contactos/buscar?${qs.toString()}`
-        );
-        const buscarData = await buscarRes.json();
-        const encontrados = buscarData?.data ?? [];
+        let encontrados = encontradosPrev;
+        if (!encontrados) {
+          const buscarRes = await fetch(
+            `https://desarrollotecnologicoar.com/api25/contactos/buscar?${qs.toString()}`
+          );
+          encontrados = (await buscarRes.json())?.data ?? [];
+        }
 
         if (encontrados.length > 0) {
           const contacto = encontrados[0];
@@ -439,6 +465,9 @@ export default function Cotizador() {
               mobile: formData.telefono.replace(/\D/g, ''),
               email: formData.correo || '',
               assigned_user_id: dataCrmId,
+              mailingcountry: getCrmCountryFromPhone(formData.telefono),
+              origin_creation_contact_pick: 'App Mobile',
+              ...extrasNuevo,
             }),
           });
           const crearData = await crearRes.json();
@@ -779,6 +808,12 @@ export default function Cotizador() {
       onSubmit={handleSubmit}
       className="min-h-full bg-slate-50 flex flex-col"
     >
+      {origenModal && (
+        <OrigenCrmModal
+          onConfirm={(v) => origenModal.resolve(v)}
+          onCancel={() => origenModal.resolve(null)}
+        />
+      )}
       <main className="flex-1 max-w-4xl mx-auto px-4 py-10 w-full">
         <div className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
 
